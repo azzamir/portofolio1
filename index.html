@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>portofolio zamier</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#020617;
+    color:#e5e7eb;
+    overflow-x:hidden;
+}
+
+canvas{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+}
+
+header{
+    text-align:center;
+    padding:80px 20px 60px;
+}
+
+header h1{
+    font-size:clamp(2rem,5vw,3rem);
+    text-shadow:0 0 25px #38bdf8;
+}
+
+header p{
+    margin-top:10px;
+    opacity:.85;
+}
+
+nav{
+    margin-top:20px;
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:15px;
+}
+
+nav a{
+    color:#e5e7eb;
+    text-decoration:none;
+    font-weight:bold;
+    padding:8px 14px;
+    border-radius:20px;
+    transition:.3s;
+}
+
+nav a:hover{
+    background:rgba(56,189,248,.15);
+    color:#38bdf8;
+}
+
+section{
+    max-width:1000px;
+    margin:auto;
+    padding:60px 20px;
+}
+
+section h2{
+    text-align:center;
+    margin-bottom:25px;
+    font-size:clamp(1.5rem,4vw,2rem);
+}
+
+.about img{
+    width:110px;
+    border-radius:50%;
+    display:block;
+    margin:20px auto;
+    border:2px solid #38bdf8;
+    box-shadow:0 0 25px #38bdf8;
+}
+
+.about p{
+    max-width:600px;
+    margin:0 auto;
+    text-align:center;
+    line-height:1.6;
+}
+
+.projects{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:rgba(2,6,23,.75);
+    backdrop-filter:blur(10px);
+    padding:20px;
+    border-radius:14px;
+    transition:.3s;
+}
+
+.card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 0 20px rgba(56,189,248,.3);
+}
+
+footer{
+    text-align:center;
+    padding:25px 15px;
+    opacity:.7;
+    font-size:14px;
+}
+
+.info{
+    position:fixed;
+    bottom:15px;
+    right:15px;
+    background:rgba(2,6,23,.85);
+    padding:10px 14px;
+    border-radius:10px;
+    font-size:12px;
+    z-index:10;
+}
+
+@media (max-width:600px){
+    header{padding:70px 15px 40px;}
+    .about img{width:95px;}
+    .info{font-size:11px;}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<header>
+    <h1>Az-Zamier Humaid Al MUhammad</h1>
+    <p>Web • App • Game</p>
+    <nav>
+        <a href="#about">Tentang</a>
+        <a href="#projects">Proyek</a>
+        <a href="#contact">Kontak</a>
+    </nav>
+</header>
+
+<section id="about" class="about">
+    <h2>Tentang Saya</h2>
+    <img src="images/pp2.jpeg">
+    <p>
+        Website portofolio bertema galaxy dengan animasi visual
+        yang sinkron dengan musik.
+    </p>
+</section>
+
+<section id="projects">
+    <h2>Proyek</h2>
+    <div class="projects">
+        <div class="card">Portofolio Galaxy</div>
+        <div class="card">Landing Page</div>
+        <div class="card">Tugas Sekolah</div>
+    </div>
+</section>
+
+<section id="contact">
+    <h2>Kontak</h2>
+    <p style="text-align:center">Email: namakamu@email.com</p>
+</section>
+
+<footer>&copy; 2026 Nama Kamu</footer>
+
+<div class="info">🎧 click all music active</div>
+
+<audio id="music" src="sound/SZA - Saturn.mp3" autoplay muted loop></audio>
+
+<script>
+const audio=document.getElementById("music");
+document.addEventListener("click",()=>{
+    audio.muted=false;
+    audio.volume=0.4;
+    audio.play();
+},{once:true});
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+function resize(){
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+}
+resize();
+addEventListener("resize",resize);
+
+const audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+const src=audioCtx.createMediaElementSource(audio);
+const analyser=audioCtx.createAnalyser();
+src.connect(analyser);
+analyser.connect(audioCtx.destination);
+analyser.fftSize=256;
+const data=new Uint8Array(analyser.frequencyBinCount);
+
+const stars=Array.from({length:120},()=>({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:Math.random()*1.2+0.5
+}));
+
+let shootingStars=[];
+let hue=200;
+
+function spawnStar(power){
+    shootingStars.push({
+        x:Math.random()*canvas.width,
+        y:Math.random()*canvas.height/2,
+        vx:6+power,
+        vy:3+power,
+        life:60
+    });
+}
+
+function animate(){
+    requestAnimationFrame(animate);
+    analyser.getByteFrequencyData(data);
+
+    let bass=data.slice(0,10).reduce((a,b)=>a+b)/10;
+    let mid=data.slice(20,50).reduce((a,b)=>a+b)/30;
+    hue+=mid*0.02;
+
+    ctx.fillStyle="rgba(2,6,23,.25)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    stars.forEach(s=>{
+        ctx.beginPath();
+        ctx.arc(s.x,s.y,s.r+(bass/90),0,Math.PI*2);
+        ctx.fillStyle=`hsla(${hue},100%,70%,.8)`;
+        ctx.fill();
+    });
+
+    if(bass>180) spawnStar(bass/40);
+
+    shootingStars.forEach((s,i)=>{
+        ctx.beginPath();
+        ctx.moveTo(s.x,s.y);
+        ctx.lineTo(s.x-s.vx*3,s.y-s.vy*3);
+        ctx.strokeStyle=`hsla(${hue},100%,70%,.9)`;
+        ctx.lineWidth=2;
+        ctx.stroke();
+        s.x+=s.vx;
+        s.y+=s.vy;
+        if(--s.life<=0) shootingStars.splice(i,1);
+    });
+}
+
+animate();
+</script>
+
+</body>
+</html>
